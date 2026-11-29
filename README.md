@@ -47,6 +47,16 @@ Then, in the Cloudflare dashboard:
 
 For local development with the real Cloudflare runtime, run `npm run db:migrate:local`, then `npm run dev`. Trigger the cron with `curl "http://localhost:8787/__scheduled?cron=*/10+*+*+*+*"`.
 
+## 3b. Deploy to Vercel (alternative)
+
+Import the repository in Vercel; `vercel.json` sets everything up, so no project settings are needed.
+
+- `npm run build` produces the static site in `dist/`.
+- `api/index.js` runs the same API code as a Vercel Function. `/api/*` and `/rss.xml` are rewritten to it.
+- Vercel has no D1, KV or Cron, so each function instance keeps an **in-memory** database and syncs the publisher feeds itself: on its first request (about 4 s), then whenever the data is over 10 minutes old. Vercel's CDN caches API responses for 2 minutes, so most visitors never wait.
+- What does **not** last on Vercel: page views (Trending falls back to most recent), newsletter sign-ups and reports are lost when an instance shuts down. Use the Cloudflare deploy, or connect a database, before collecting those for real.
+- Optional environment variables: `ADMIN_TOKEN`, `SITE_URL`, `CORS_ORIGIN`, `API_RATE_LIMIT`.
+
 ## 4. API
 
 Every list endpoint returns:
@@ -110,6 +120,8 @@ public/            static site (index, category, article, search, about, contact
   assets/js        api.js (config, utils, API client, demo data) · news.js (templates, pages) · search.js · animations.js · app.js
   assets/fonts     self-hosted Inter, Manrope, Playfair Display (SIL OFL)
   _headers         CSP + security headers for static assets
+api/index.js       Vercel Function adapter (in-memory database, self-syncing)
+vercel.json        Vercel build, rewrites and headers
 src/
   worker.js        router, CORS, logging, cron handler
   routes/          news.js · system.js (health, forms, admin) · feeds.js (RSS)
