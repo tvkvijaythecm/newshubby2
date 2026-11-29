@@ -13,7 +13,7 @@
     // Add your official profile URLs. Empty entries are hidden automatically (no dead links).
     social: { facebook: '', instagram: '', x: '', youtube: '', tiktok: '', telegram: '' },
     autoRefreshMs: 120000,
-    requestTimeoutMs: 8000,
+    requestTimeoutMs: 15000, // covers a cold server start, which syncs the feeds first
   };
 
   NH.CATEGORIES = [
@@ -251,7 +251,7 @@
   }
 
   /* ------------------------------------------------------------ API client */
-  NH.state = { demo: false };
+  NH.state = { demo: false, live: false };
 
   function buildUrl(path, params) {
     var qs = Object.keys(params || {}).filter(function (k) { return params[k] !== undefined && params[k] !== null && params[k] !== ''; })
@@ -278,8 +278,17 @@
       }, function (err) { clearTimeout(timer); throw err; });
   }
 
+  /** Retry once after a short pause on network errors, timeouts and 5xx (e.g. a server waking up). */
+  function requestWithRetry(path, params) {
+    return request(path, params).catch(function (err) {
+      if (err.status && err.status < 500) throw err;
+      return new Promise(function (r) { setTimeout(r, 1200); }).then(function () { return request(path, params); });
+    });
+  }
+
   function enterDemo() {
-    if (NH.state.demo) return;
+    // Never switch to demo cards once real news has loaded on this page.
+    if (NH.state.demo || NH.state.live) return;
     NH.state.demo = true;
     document.dispatchEvent(new CustomEvent('nh:demo'));
   }
@@ -296,7 +305,8 @@
       if (NH.state.demo && !opts.noDemo) {
         try { return Promise.resolve(demoResponse(path, params)); } catch (e) { return Promise.reject(e); }
       }
-      return request(path, params).then(function (body) {
+      return requestWithRetry(path, params).then(function (body) {
+        if (Array.isArray(body.articles) && body.total > 0) NH.state.live = true;
         var empty = Array.isArray(body.articles) && body.total === 0 && !params?.q && !params?.source && !params?.language && path !== '/news/trending';
         if (empty && opts.demoWhenEmpty) {
           enterDemo();
@@ -305,7 +315,7 @@
         return body;
       }, function (err) {
         if (err.status && err.status >= 400 && err.status < 500) throw err; // real client error (e.g. 404)
-        if (opts.noDemo) throw err;
+        if (opts.noDemo || NH.state.live) throw err; // real news is on screen: show this section's error, keep the rest
         enterDemo();
         return demoResponse(path, params);
       });

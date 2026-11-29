@@ -226,18 +226,6 @@
     });
   }
 
-  /* ------------------------------------------------------------- demo banner */
-  function showDemoBanner() {
-    if (U.qs('.demo-banner')) return;
-    var b = document.createElement('div');
-    b.className = 'demo-banner';
-    b.setAttribute('role', 'note');
-    b.innerHTML = '<strong>DEMO</strong> — <span data-i18n="demoBanner"></span>';
-    b.querySelector('span').textContent = NH.t('demoBanner');
-    var frame = U.qs('.frame');
-    (frame || document.body).insertBefore(b, (frame || document.body).firstChild);
-  }
-  document.addEventListener('nh:demo', showDemoBanner);
 
   /* ------------------------------------------------------------- boot */
   function boot() {

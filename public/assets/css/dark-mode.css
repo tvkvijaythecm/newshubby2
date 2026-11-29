@@ -30,7 +30,6 @@ html[data-theme="dark"] .label--blue { background: #0f2c52; color: #9cc6ff; }
 html[data-theme="dark"] .view-all, html[data-theme="dark"] .prose a, html[data-theme="dark"] .contact-card a, html[data-theme="dark"] .article__tools button { color: #7fb3ff; }
 html[data-theme="dark"] .meta__cat { color: #ff6b81; }
 html[data-theme="dark"] mark { background: #5c1020; color: #fff; }
-html[data-theme="dark"] .demo-banner { background: #3a2e00; color: #ffe8a3; border-color: #5c4a00; }
 html[data-theme="dark"] .tag-demo { background: #5c4a00; color: #ffe8a3; }
 html[data-theme="dark"] .site-footer { background: #001631; }
 html[data-theme="dark"] .widget--navy { background: #0d2850; border-color: #0d2850; }

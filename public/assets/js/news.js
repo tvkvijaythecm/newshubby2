@@ -329,6 +329,13 @@
         set('[data-popular-lead]', items[0] ? T.lead(items[0]) : '');
         set('[data-popular-mini]', items.slice(1, 4).map(T.mini).join(''));
         NH.reveal(U.qs('.band-dark'));
+      }).catch(function () {
+        // Trending unavailable: fill the section from the latest stories instead of leaving it empty.
+        var items = latest.slice(15, 19).length ? latest.slice(15, 19) : latest.slice(0, 4);
+        if (head) { head.setAttribute('data-i18n', 'topStories'); head.textContent = NH.t('topStories'); }
+        set('[data-popular-lead]', items[0] ? T.lead(items[0]) : '');
+        set('[data-popular-mini]', items.slice(1, 4).map(T.mini).join(''));
+        NH.reveal(U.qs('.band-dark'));
       });
     }
 
