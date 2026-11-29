@@ -8,6 +8,7 @@ import { checkRateLimit } from './utils/ratelimit.js';
 import { handleNews } from './routes/news.js';
 import { handleHealth, handleNewsletter, handleReport, handleAdminSync } from './routes/system.js';
 import { handleRss } from './routes/feeds.js';
+import { handleSite, handleAdFrame, handleTrack } from './routes/site.js';
 import { syncAll } from './services/aggregator.js';
 
 function log(level, msg, fields = {}) {
@@ -23,6 +24,8 @@ async function route(request, env, ctx, url) {
   if (root === 'newsletter') return handleNewsletter(request, env);
   if (root === 'reports') return handleReport(request, env);
   if (root === 'admin' && segments[1] === 'sync') return handleAdminSync(request, env, ctx);
+  if (root === 'site') return handleSite(request, env, segments);
+  if (root === 'track') return handleTrack(request, env, ctx);
   if (!root) {
     return json({
       success: true,
@@ -31,6 +34,7 @@ async function route(request, env, ctx, url) {
         'GET /api/news', 'GET /api/news/latest', 'GET /api/news/trending', 'GET /api/news/sources',
         'GET /api/news/search?q=', 'GET /api/news/:category', 'GET /api/news/:id', 'POST /api/news/:id/view',
         'POST /api/newsletter', 'POST /api/reports', 'GET /api/health', 'GET /rss.xml',
+        'GET /api/site', 'GET /api/site/pages/:slug', 'GET /api/site/manifest.webmanifest', 'GET /api/ad-frame/:id', 'POST /api/track',
       ],
     });
   }
@@ -50,6 +54,11 @@ export default {
         log('error', 'rss_failed', { requestId, error: String(err && err.message) });
         return errorResponse(new HttpError(503, 'service_unavailable', 'Feed temporarily unavailable.'), requestId);
       }
+    }
+
+    // Sandboxed HTML ad documents: own headers, no API CORS/rate-limit wrapper.
+    if (url.pathname.startsWith('/api/ad-frame/')) {
+      return handleAdFrame(request, env, url.pathname.replace(/^\/api\//, '').split('/'));
     }
 
     if (!url.pathname.startsWith('/api')) {

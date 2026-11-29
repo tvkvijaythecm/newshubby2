@@ -728,3 +728,38 @@ body.page-leave main { opacity: 0; transition: opacity .18s; }
   .ticker__track { animation: none !important; }
   .ticker__viewport { overflow-x: auto; }
 }
+
+/* ---------------------------------------------------------------- CMS: ads, pages */
+.ad-slot.has-ad { position: relative; display: block; background: none; border: 0; padding: 0; overflow: hidden; }
+.ad-slot.has-ad .ad-label { position: absolute; top: 4px; right: 4px; z-index: 1; background: rgba(0, 0, 0, .55); color: #fff; font-size: 9.5px; letter-spacing: .08em; padding: 1px 6px; border-radius: 4px; }
+.ad-slot.has-ad picture, .ad-slot.has-ad .ad-link { display: block; width: 100%; height: 100%; }
+.ad-slot.has-ad img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.ad-slot .ad-frame { display: block; width: 100%; height: 100%; border: 0; }
+.ad-slot.is-empty-hidden { visibility: hidden; }
+.ad-slot--leader.is-empty-hidden, .ad-slot--box.is-empty-hidden { display: none; }
+.prose .toc { margin: 0 0 28px; }
+.page-loading { color: var(--subtle); }
+.article__prose--full h2 { font-family: var(--font-head); font-size: 22px; font-weight: 800; margin: 28px 0 10px; }
+.article__prose--full h3 { font-family: var(--font-head); font-size: 18px; font-weight: 800; margin: 22px 0 8px; }
+.article__prose--full ul, .article__prose--full ol { padding-left: 22px; margin: 12px 0; }
+.article__prose--full ul { list-style: disc; } .article__prose--full ol { list-style: decimal; }
+.article__prose--full li { font-size: 17px; line-height: 1.7; }
+.article__prose--full blockquote { border-left: 4px solid var(--red); padding: 4px 0 4px 18px; margin: 18px 0; font-style: italic; }
+.article__prose--full img { max-width: 100%; height: auto; border-radius: 12px; margin: 14px 0; }
+.drawer__nav--info { margin-top: 14px; }
+.drawer__nav--info a { font-size: 13.5px; font-weight: 600; color: var(--muted); padding: 10px 4px; }
+
+/* ---------------------------------------------------------------- app shell: tab bar + install banner */
+.tabbar { display: none; }
+.install-banner {
+  position: fixed; left: 12px; right: 12px; bottom: calc(76px + env(safe-area-inset-bottom)); z-index: 450;
+  display: flex; align-items: center; gap: 12px; padding: 12px 12px 12px 14px; border-radius: 16px;
+  background: var(--surface); color: var(--text); box-shadow: 0 12px 40px rgba(0, 16, 36, .25); border: 1px solid var(--line);
+  transform: translateY(20px); opacity: 0; transition: transform .3s var(--ease), opacity .3s; max-width: 520px; margin: 0 auto;
+}
+.install-banner.is-visible { transform: none; opacity: 1; }
+.install-banner img { width: 40px; height: 40px; border-radius: 10px; flex: none; }
+.install-banner__text { flex: 1; min-width: 0; display: grid; font-size: 13px; line-height: 1.35; }
+.install-banner__text b { font-family: var(--font-head); font-size: 14px; }
+.install-banner__text span { color: var(--muted); }
+.install-banner__close { width: 32px; height: 32px; border-radius: 50%; font-size: 22px; line-height: 1; color: var(--subtle); flex: none; }

@@ -15,4 +15,8 @@
   <url><loc>https://newshub.my/contact.html</loc><changefreq>monthly</changefreq><priority>0.4</priority><xhtml:link rel="alternate" hreflang="en-MY" href="https://newshub.my/contact.html?lang=en"/><xhtml:link rel="alternate" hreflang="ms-MY" href="https://newshub.my/contact.html?lang=ms"/><xhtml:link rel="alternate" hreflang="zh-MY" href="https://newshub.my/contact.html?lang=zh"/></url>
   <url><loc>https://newshub.my/privacy.html</loc><changefreq>monthly</changefreq><priority>0.4</priority><xhtml:link rel="alternate" hreflang="en-MY" href="https://newshub.my/privacy.html?lang=en"/><xhtml:link rel="alternate" hreflang="ms-MY" href="https://newshub.my/privacy.html?lang=ms"/><xhtml:link rel="alternate" hreflang="zh-MY" href="https://newshub.my/privacy.html?lang=zh"/></url>
   <url><loc>https://newshub.my/terms.html</loc><changefreq>monthly</changefreq><priority>0.4</priority><xhtml:link rel="alternate" hreflang="en-MY" href="https://newshub.my/terms.html?lang=en"/><xhtml:link rel="alternate" hreflang="ms-MY" href="https://newshub.my/terms.html?lang=ms"/><xhtml:link rel="alternate" hreflang="zh-MY" href="https://newshub.my/terms.html?lang=zh"/></url>
+  <url><loc>https://newshub.my/page.html?p=editorial</loc><changefreq>monthly</changefreq><priority>0.3</priority></url>
+  <url><loc>https://newshub.my/page.html?p=corrections</loc><changefreq>monthly</changefreq><priority>0.3</priority></url>
+  <url><loc>https://newshub.my/page.html?p=advertise</loc><changefreq>monthly</changefreq><priority>0.3</priority></url>
+  <url><loc>https://newshub.my/page.html?p=copyright</loc><changefreq>monthly</changefreq><priority>0.3</priority></url>
 </urlset>

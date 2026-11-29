@@ -37,3 +37,7 @@ html[data-theme="dark"] .widget--navy { background: #0d2850; border-color: #0d28
 html[data-theme="dark"] .theme-toggle .icon-sun { display: block; }
 html[data-theme="dark"] .theme-toggle .icon-moon { display: none; }
 html[data-theme="dark"] img { filter: brightness(.92); }
+@media (max-width: 640px) {
+  html[data-theme="dark"] .tabbar { background: rgba(11, 22, 38, .94); border-top-color: var(--line); }
+}
+html[data-theme="dark"] .install-banner { background: var(--surface-2); }

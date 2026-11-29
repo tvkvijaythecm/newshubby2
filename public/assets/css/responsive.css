@@ -99,3 +99,51 @@
   .logo__word { font-size: 20px; }
   .lang-switch button { padding: 3px 5px; }
 }
+
+/* ---------------------------------------------------------------- phone: app-style layout */
+@media (max-width: 640px) {
+  .tabbar {
+    display: grid; grid-template-columns: repeat(5, 1fr); position: fixed; left: 0; right: 0; bottom: 0; z-index: 400;
+    padding: 6px 4px calc(6px + env(safe-area-inset-bottom)); background: rgba(255, 255, 255, .94);
+    -webkit-backdrop-filter: saturate(1.6) blur(14px); backdrop-filter: saturate(1.6) blur(14px);
+    border-top: 1px solid var(--line); box-shadow: 0 -6px 24px rgba(0, 16, 36, .06);
+  }
+  .tabbar__item { display: grid; justify-items: center; gap: 3px; padding: 6px 0 4px; border-radius: 12px; color: var(--subtle); font-size: 10.5px; font-weight: 600; min-height: 48px; -webkit-tap-highlight-color: transparent; }
+  .tabbar__item svg { width: 23px; height: 23px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+  .tabbar__item[aria-current="page"] { color: var(--red); }
+  .tabbar__item[aria-current="page"] svg { stroke-width: 2.3; }
+  .tabbar__item:active { background: var(--surface-2); }
+  body.has-tabbar { padding-bottom: calc(68px + env(safe-area-inset-bottom)); }
+  body.has-tabbar .back-to-top { bottom: calc(84px + env(safe-area-inset-bottom)); }
+  body.has-tabbar .toast { bottom: calc(84px + env(safe-area-inset-bottom)); }
+
+  /* Compact, sticky app header; the tab bar replaces the hamburger and RSS buttons. */
+  .masthead { position: sticky; top: 0; z-index: 300; background: var(--surface); box-shadow: 0 1px 0 var(--line); }
+  .masthead__inner { padding-top: 8px; padding-bottom: 8px; }
+  .icon-btn--menu { visibility: hidden; }
+  .mainnav { top: 54px; }
+  .mainnav__list { scrollbar-width: none; }
+  .site-footer { padding-bottom: 12px; }
+
+  /* Edge-to-edge cards, like a native news app. */
+  .feature-card { border-radius: 18px; }
+
+  /* Overlays sit above the sticky header and the tab bar. */
+  .drawer { z-index: 600; }
+  .search-overlay { z-index: 650; }
+
+  /* App-like home: compact intro and an inline search field. */
+  .hero-intro { padding: 18px 0 16px; }
+  .hero-intro__title { font-size: 26px; line-height: 1.15; }
+  .hero-intro__sub { display: none; }
+  .hero-intro .search-pill { flex-direction: row; margin-top: 14px; }
+  .hero-intro .search-pill .btn { width: auto; padding: 0 16px; }
+  .topbar__edition { display: none; }
+}
+
+/* Installed app (home-screen PWA): no browser chrome, so drop the topbar and respect the notch. */
+@media (display-mode: standalone) {
+  .topbar { display: none; }
+  .masthead { padding-top: env(safe-area-inset-top); }
+}
+html.is-standalone .topbar { display: none; }

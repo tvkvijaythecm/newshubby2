@@ -57,6 +57,30 @@ Import the repository in Vercel; `vercel.json` sets everything up, so no project
 - What does **not** last on Vercel: page views (Trending falls back to most recent), newsletter sign-ups and reports are lost when an instance shuts down. Use the Cloudflare deploy, or connect a database, before collecting those for real.
 - Optional environment variables: `ADMIN_TOKEN`, `SITE_URL`, `CORS_ORIGIN`, `API_RATE_LIMIT`.
 
+## 3c. Admin panel (`/admin/`)
+
+Content managed without code changes, stored in Supabase (project `newshub`, Singapore):
+
+| Section | What it does |
+|---|---|
+| Traffic | Page views, visitors, top pages, referrers, devices and countries (anonymous daily totals) |
+| Headlines | Write NEWSHUB.MY stories, or choose a story from the feed and pin it; reorder, publish, mark Breaking |
+| Ads | Image banners (with optional mobile image) or ad-network HTML per slot — header 234×60, leaderboard 970×90, box 300×250 — with start/end dates |
+| Pages | Rich-text editing of About Us, Contact Us, Editorial Policy, Corrections Policy, Advertise With Us, Privacy Policy, Terms of Use, Copyright & Takedown Policy |
+| Site settings | Footer About text, copyright line, footer note, contact email, social links |
+| App icon | Upload a square image; 512/192/180/32 px PNGs are generated for the browser tab, home screen and installed app |
+| My profile / Admins | Name, photo, password, sign out; owners create admins with a temporary password, reset passwords and remove admins |
+
+How it fits together:
+- Public pages call `GET /api/site` (settings + live ads) and `GET /api/site/pages/:slug`; custom headlines are merged into `/api/news` and `/api/news/latest`; NEWSHUB stories are served at `/api/news/nh-<id>`.
+- HTML ads are served from `/api/ad-frame/:id` inside a sandboxed iframe, so ad code cannot touch the site.
+- `POST /api/track` counts anonymous page views (bots and automated browsers are skipped).
+- Security is enforced in the database with Row Level Security: anyone can read published content; only signed-in admins on the `admin_users` list can change anything; sign-ups from other emails are rejected.
+- Changes appear on the live site within about a minute (short caches).
+- The Supabase URL and publishable key are public by design and live in `src/services/cms.js` and `public/admin/admin.js`. Override the server side with `SUPABASE_URL` / `SUPABASE_KEY`.
+
+**Phones:** the site has an app-style layout (bottom tab bar, compact sticky header) and is an installable PWA (`/sw.js` keeps recent news readable offline; the manifest is served from `/api/site/manifest.webmanifest` so it uses the uploaded icon).
+
 ## 4. API
 
 Every list endpoint returns:
@@ -121,6 +145,7 @@ public/            static site (index, category, article, search, about, contact
   assets/fonts     self-hosted Inter, Manrope, Playfair Display (SIL OFL)
   _headers         CSP + security headers for static assets
 api/index.js       Vercel Function adapter (in-memory database, self-syncing)
+public/admin/      admin panel (Supabase auth + data)
 vercel.json        Vercel build, rewrites and headers
 src/
   worker.js        router, CORS, logging, cron handler

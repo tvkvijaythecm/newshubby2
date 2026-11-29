@@ -51,6 +51,66 @@
       return p.protocol === 'https:' || p.protocol === 'http:' ? p.href : '';
     } catch (e) { return ''; }
   };
+  /**
+   * Allow-list HTML sanitiser for CMS content (pages, NEWSHUB stories).
+   * Keeps basic formatting, links (http/https/mailto/tel/relative) and images (https); drops everything else.
+   */
+  var SAFE_TAGS = { P: 1, BR: 1, H2: 1, H3: 1, H4: 1, STRONG: 1, B: 1, EM: 1, I: 1, U: 1, S: 1, UL: 1, OL: 1, LI: 1, BLOCKQUOTE: 1, A: 1, IMG: 1, FIGURE: 1, FIGCAPTION: 1, HR: 1, SPAN: 1, SMALL: 1, SUB: 1, SUP: 1, CODE: 1, PRE: 1, TABLE: 1, THEAD: 1, TBODY: 1, TR: 1, TH: 1, TD: 1 };
+  var DROP_WITH_CONTENT = { SCRIPT: 1, STYLE: 1, IFRAME: 1, OBJECT: 1, EMBED: 1, NOSCRIPT: 1, TEMPLATE: 1, SVG: 1, MATH: 1, FORM: 1, INPUT: 1, BUTTON: 1, TEXTAREA: 1, SELECT: 1 };
+  function safeHref(v) {
+    v = String(v || '').trim();
+    if (/^(mailto:|tel:)/i.test(v)) return v;
+    if (/^(\/|#|\?|[a-z0-9-]+\.html)/i.test(v) && !/^\/\//.test(v)) return v;
+    return /^https?:\/\//i.test(v) ? U.safeUrl(v) : '';
+  }
+  U.sanitizeHtml = function (html) {
+    var doc = new DOMParser().parseFromString('<div>' + String(html || '') + '</div>', 'text/html');
+    var root = doc.body.firstChild;
+    (function walk(node) {
+      Array.prototype.slice.call(node.childNodes).forEach(function (n) {
+        if (n.nodeType === 3) return;
+        if (n.nodeType !== 1) { n.remove(); return; }
+        if (DROP_WITH_CONTENT[n.tagName]) { n.remove(); return; }
+        walk(n);
+        if (n.tagName === 'DIV' || n.tagName === 'SECTION' || n.tagName === 'ARTICLE') {
+          // Block wrappers (e.g. from contenteditable) become paragraphs, unless they hold other blocks.
+          var hasBlock = n.querySelector('p,h2,h3,h4,ul,ol,blockquote,table,figure,pre,hr');
+          var repl = doc.createElement(hasBlock ? 'span' : 'p');
+          while (n.firstChild) repl.appendChild(n.firstChild);
+          n.parentNode.replaceChild(repl, n);
+          if (hasBlock) { while (repl.firstChild) repl.parentNode.insertBefore(repl.firstChild, repl); repl.remove(); }
+          return;
+        }
+        if (!SAFE_TAGS[n.tagName]) { while (n.firstChild) n.parentNode.insertBefore(n.firstChild, n); n.remove(); return; }
+        Array.prototype.slice.call(n.attributes).forEach(function (a) {
+          var name = a.name.toLowerCase();
+          var keep = (name === 'href' && n.tagName === 'A') || ((name === 'src' || name === 'alt') && n.tagName === 'IMG') ||
+            name === 'id' || (name === 'class' && /^(note|lead)$/.test(a.value)) || name === 'colspan' || name === 'rowspan';
+          if (!keep) n.removeAttribute(a.name);
+        });
+        if (n.tagName === 'A') {
+          var href = safeHref(n.getAttribute('href'));
+          if (!href) n.removeAttribute('href'); else n.setAttribute('href', href);
+          if (/^https?:/i.test(href) && new URL(href).host !== location.host) { n.setAttribute('target', '_blank'); n.setAttribute('rel', 'noopener'); }
+        }
+        if (n.tagName === 'IMG') {
+          var src = U.safeUrl(n.getAttribute('src'));
+          if (!/^https:/i.test(src)) { n.remove(); return; }
+          n.setAttribute('src', src); n.setAttribute('loading', 'lazy');
+        }
+      });
+    })(root);
+    // Loose top-level text and inline elements go into paragraphs.
+    var BLOCK = /^(P|H2|H3|H4|UL|OL|BLOCKQUOTE|FIGURE|HR|PRE|TABLE)$/;
+    var run = null;
+    Array.prototype.slice.call(root.childNodes).forEach(function (n) {
+      var inline = n.nodeType === 3 ? /\S/.test(n.nodeValue) : (n.nodeType === 1 && !BLOCK.test(n.tagName));
+      if (n.nodeType === 1 && n.tagName === 'BR' && !run) { n.remove(); return; }
+      if (inline) { if (!run) { run = doc.createElement('p'); root.insertBefore(run, n); } run.appendChild(n); }
+      else run = null;
+    });
+    return root.innerHTML;
+  };
   U.debounce = function (fn, ms) {
     var t;
     return function () { var a = arguments, self = this; clearTimeout(t); t = setTimeout(function () { fn.apply(self, a); }, ms); };

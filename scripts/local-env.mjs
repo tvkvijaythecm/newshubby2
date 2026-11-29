@@ -168,6 +168,7 @@ export async function createEnv(overrides = {}) {
     UPSTREAM_TIMEOUT_MS: '8000',
     UPSTREAM_RETRIES: '2',
     API_RATE_LIMIT: '1000',
+    CMS_DISABLED: '1', // tests never call the real CMS
     ...overrides,
   };
 }

@@ -168,6 +168,7 @@
     rss: '<path d="M5 3a16 16 0 0 1 16 16h-3A13 13 0 0 0 5 6V3zm0 6a10 10 0 0 1 10 10h-3a7 7 0 0 0-7-7V9zm2 6.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5z"/>',
   };
   NH.ICONS = ICONS;
+  NH.renderSocial = initSocial;
   function initSocial() {
     U.qsa('[data-social]').forEach(function (wrap) {
       var html = '';

@@ -63,7 +63,9 @@ async function handle(request) {
   }
 
   const env = await getEnv();
-  await ensureFresh(env);
+  // CMS-only routes don't need the news database, so they never wait for a feed sync.
+  const cmsOnly = /^\/api\/(site|track|ad-frame)(\/|$)/.test(url.pathname);
+  if (!cmsOnly) await ensureFresh(env);
 
   const headers = new Headers(request.headers);
   const ip = (request.headers.get('x-real-ip') || request.headers.get('x-forwarded-for') || '').split(',')[0].trim();
@@ -71,13 +73,16 @@ async function handle(request) {
   const init = { method: request.method, headers };
   if (!['GET', 'HEAD'].includes(request.method)) init.body = await request.arrayBuffer();
 
-  const res = await worker.fetch(new Request(url, init), env, { waitUntil: (p) => p.catch(() => {}), passThroughOnException() {} });
+  // Vercel freezes the function after responding, so finish background work first.
+  const pending = [];
+  const res = await worker.fetch(new Request(url, init), env, { waitUntil: (p) => pending.push(p.catch(() => {})), passThroughOnException() {} });
+  if (pending.length) await Promise.all(pending);
 
   // Let Vercel's CDN serve cacheable GETs, so a cold instance's first sync is rarely on a visitor's path.
   const out = new Response(res.body, res);
   const cc = res.headers.get('cache-control') || '';
   if (request.method === 'GET' && res.status === 200 && /public/.test(cc)) {
-    out.headers.set('CDN-Cache-Control', 'public, s-maxage=120, stale-while-revalidate=600');
+    out.headers.set('CDN-Cache-Control', 'public, s-maxage=60, stale-while-revalidate=600');
   }
   return out;
 }

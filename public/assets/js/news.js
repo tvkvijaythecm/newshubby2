@@ -476,9 +476,14 @@
       var url = location.origin + '/article.html?id=' + encodeURIComponent(a.id);
       var readHref = U.safeUrl(a.original_url);
       var paras = Array.isArray(a.preview) ? a.preview.filter(function (p) { return p && typeof p === 'string'; }) : [];
-      var hasBody = paras.length > 0;
-      var words = paras.join(' ').split(/\s+/).length;
-      var bodyHtml = hasBody
+      var ownBody = original && a.body_html ? U.sanitizeHtml(a.body_html) : '';
+      var hasBody = paras.length > 0 || Boolean(ownBody);
+      var words = (ownBody ? ownBody.replace(/<[^>]+>/g, ' ') : paras.join(' ')).split(/\s+/).filter(Boolean).length;
+      var bodyHtml = ownBody
+        ? '<section class="article__body" aria-label="Story">' +
+            '<div class="article__meta-line"><span>NEWSHUB.MY</span><span class="meta__dot" aria-hidden="true"></span><span>' + Math.max(1, Math.round(words / 220)) + ' min read</span></div>' +
+            '<div class="prose article__prose article__prose--full">' + ownBody + '</div></section>'
+        : hasBody
         ? '<section class="article__body" aria-label="Story preview">' +
             '<div class="article__meta-line"><span>' + esc(original ? 'NEWSHUB.MY' : 'Preview from ' + a.source) + '</span><span class="meta__dot" aria-hidden="true"></span><span>' + Math.max(1, Math.round(words / 220)) + ' min read</span></div>' +
             '<div class="prose article__prose">' + paras.map(function (p) { return '<p>' + esc(p) + '</p>'; }).join('') + '</div>' +
@@ -493,11 +498,11 @@
           (original ? '<span class="label label--outline">NEWSHUB.MY Original</span>' : '<span class="label label--blue">Aggregated · ' + esc(a.source) + '</span>') +
           (a.demo ? '<span class="tag-demo">DEMO</span>' : '') + (a.breaking ? '<span class="tag-breaking">BREAKING · VERIFIED</span>' : '') + '</div>' +
           '<h1 class="article__title">' + esc(a.title) + '</h1>' +
-          (hasBody ? '' : '<p class="article__dek">' + esc(a.excerpt) + '</p>') +
+          (hasBody && !ownBody ? '' : (a.excerpt ? '<p class="article__dek">' + esc(a.excerpt) + '</p>' : '')) +
           '<div class="article__byline"><div class="byline"><span class="byline__avatar" aria-hidden="true">' + esc(U.initials(a.author || a.source)) + '</span>' +
             '<span class="byline__text">' + (a.author ? '<b>' + esc(a.author) + '</b> <span>for ' + esc(a.source) + '</span>' : '<b>' + esc(a.source) + '</b>') +
             '<br><span><time datetime="' + esc(a.published_at) + '">' + esc(U.formatDate(a.published_at, { weekday: 'short' })) + ' MYT</time>' +
-            (a.updated_at && a.updated_at !== a.published_at ? ' · Updated ' + esc(U.formatDate(a.updated_at)) : '') + '</span></span></div>' +
+            (a.updated_at && Math.abs(new Date(a.updated_at) - new Date(a.published_at)) > 300000 ? ' · Updated ' + esc(U.formatDate(a.updated_at)) : '') + '</span></span></div>' +
             shareHtml(url, a.title) + '</div>' +
         '</header>' +
         '<figure class="article__figure"><div class="card__media">' + T.img(a, { eager: true }) + '</div>' +

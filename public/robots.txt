@@ -1,5 +1,6 @@
 # NEWSHUB.MY
 User-agent: *
+Disallow: /admin/
 Allow: /
 Disallow: /api/
 Disallow: /search.html
