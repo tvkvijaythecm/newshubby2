@@ -1,0 +1,39 @@
+/* NEWSHUB.MY — dark theme. Applied via <html data-theme="dark">, preference saved in localStorage. */
+
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --text: #eef2f7;
+  --muted: #b7c0cc;
+  --subtle: #8e99a8;
+  --line: #243349;
+  --page: #050d18;
+  --surface: #0b1626;
+  --surface-2: #112035;
+  --grid-line: rgba(255, 255, 255, 0.045);
+  --navy-950: #020a15;
+  --shadow: 0 1px 2px rgba(0,0,0,.4), 0 8px 24px rgba(0,0,0,.35);
+}
+
+html[data-theme="dark"] .logo__hub { color: #ffffff; }
+html[data-theme="dark"] .arrow-btn:not(.arrow-btn--red):not(.arrow-btn--light) { background: #eef2f7; color: #0b1626; }
+html[data-theme="dark"] .ticker__label:not(.is-breaking) { background: #eef2f7; color: #0b1626; }
+html[data-theme="dark"] .carousel-ctrl button { background: #eef2f7; color: #0b1626; }
+html[data-theme="dark"] .carousel-ctrl button:disabled { background: var(--line); color: var(--subtle); }
+html[data-theme="dark"] .chip[aria-pressed="true"], html[data-theme="dark"] .chip.is-active { background: #eef2f7; color: #0b1626; border-color: #eef2f7; }
+html[data-theme="dark"] .cat-section { border-top-color: #eef2f7; }
+html[data-theme="dark"] .skeleton { background: #15253b; }
+html[data-theme="dark"] .skeleton::after { background: linear-gradient(90deg, transparent, rgba(255,255,255,.06), transparent); }
+html[data-theme="dark"] .ad-slot { border-color: #2b3c55; background: repeating-linear-gradient(135deg, #0f1d30 0 10px, transparent 10px 20px), #0f1d30; }
+html[data-theme="dark"] .article__dek, html[data-theme="dark"] .prose p, html[data-theme="dark"] .prose li { color: #c9d2de; }
+html[data-theme="dark"] .label--outline { border-color: #9fb6d6; color: #cfe0f5; }
+html[data-theme="dark"] .label--blue { background: #0f2c52; color: #9cc6ff; }
+html[data-theme="dark"] .view-all, html[data-theme="dark"] .prose a, html[data-theme="dark"] .contact-card a, html[data-theme="dark"] .article__tools button { color: #7fb3ff; }
+html[data-theme="dark"] .meta__cat { color: #ff6b81; }
+html[data-theme="dark"] mark { background: #5c1020; color: #fff; }
+html[data-theme="dark"] .demo-banner { background: #3a2e00; color: #ffe8a3; border-color: #5c4a00; }
+html[data-theme="dark"] .tag-demo { background: #5c4a00; color: #ffe8a3; }
+html[data-theme="dark"] .site-footer { background: #001631; }
+html[data-theme="dark"] .widget--navy { background: #0d2850; border-color: #0d2850; }
+html[data-theme="dark"] .theme-toggle .icon-sun { display: block; }
+html[data-theme="dark"] .theme-toggle .icon-moon { display: none; }
+html[data-theme="dark"] img { filter: brightness(.92); }

@@ -1,0 +1,7 @@
+# NEWSHUB.MY
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /search.html
+
+Sitemap: https://newshub.my/sitemap.xml

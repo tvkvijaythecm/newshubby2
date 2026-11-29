@@ -1,0 +1,49 @@
+name = "newshub-my"
+main = "src/worker.js"
+compatibility_date = "2025-10-01"
+compatibility_flags = ["nodejs_compat"]
+
+# Static frontend served by Workers Static Assets.
+# Built from ./public by `npm run build` (minified). The Worker runs first for "/", the API and the RSS feed;
+# every other path is served directly from ./dist.
+[assets]
+directory = "./dist"
+binding = "ASSETS"
+not_found_handling = "404-page"
+html_handling = "none"
+run_worker_first = ["/", "/api/*", "/rss.xml", "/__scheduled"]
+
+[vars]
+SITE_URL = "https://newshub.my"
+CORS_ORIGIN = "https://newshub.my"
+UPSTREAM_TIMEOUT_MS = "8000"
+UPSTREAM_RETRIES = "3"
+API_RATE_LIMIT = "120"
+# ADMIN_TOKEN is a secret: `npx wrangler secret put ADMIN_TOKEN` — never put it here.
+
+# Cloudflare D1: normalised news metadata.
+[[d1_databases]]
+binding = "DB"
+database_name = "newshub"
+database_id = "REPLACE_WITH_YOUR_D1_DATABASE_ID"
+migrations_dir = "migrations"
+
+# Cloudflare KV: API response cache + stale fallback.
+[[kv_namespaces]]
+binding = "CACHE"
+id = "REPLACE_WITH_YOUR_KV_NAMESPACE_ID"
+
+# Workers Rate Limiting binding (per-IP API limiter).
+[[ratelimits]]
+name = "API_RATE_LIMITER"
+namespace_id = "1001"
+  [ratelimits.simple]
+  limit = 120
+  period = 60
+
+# Cron Trigger: synchronise publisher feeds every 10 minutes.
+[triggers]
+crons = ["*/10 * * * *"]
+
+[observability]
+enabled = true

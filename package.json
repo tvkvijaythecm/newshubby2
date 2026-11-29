@@ -1,0 +1,24 @@
+{
+  "name": "newshub-my",
+  "version": "1.0.0",
+  "private": true,
+  "description": "NEWSHUB.MY \u2014 THE HUB OF LOCAL NEWS. Malaysian news aggregation portal on Cloudflare Workers, D1 and KV.",
+  "type": "module",
+  "scripts": {
+    "dev": "npm run build && wrangler dev --test-scheduled",
+    "preview": "node --no-warnings scripts/dev-server.mjs",
+    "test": "node --no-warnings --test tests/*.test.mjs",
+    "build": "node scripts/minify.mjs",
+    "db:migrate:local": "wrangler d1 migrations apply newshub --local",
+    "db:migrate:remote": "wrangler d1 migrations apply newshub --remote",
+    "deploy": "npm run build && wrangler deploy"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0",
+    "sql.js": "^1.13.0",
+    "wrangler": "^4.40.0"
+  },
+  "engines": {
+    "node": ">=18.18"
+  }
+}
