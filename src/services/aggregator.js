@@ -14,7 +14,7 @@ import { SOURCES, isPublisherUrl } from './sources.js';
 import { categorise } from './categoriser.js';
 import { bumpCacheVersion } from './cache.js';
 import {
-  stripHtml, makeExcerpt, detectLanguage, canonicalUrl, titleFingerprint,
+  stripHtml, makeExcerpt, makePreview, detectLanguage, canonicalUrl, titleFingerprint,
   headlineSimilarity, safeHttpsUrl, toIso,
 } from '../utils/text.js';
 
@@ -81,7 +81,9 @@ export function normalisePost(post, source) {
 
   const title = stripHtml(post.title?.rendered || '');
   if (!title) return null;
-  const excerpt = makeExcerpt(stripHtml(post.excerpt?.rendered || ''));
+  let excerpt = makeExcerpt(stripHtml(post.excerpt?.rendered || ''));
+  const preview = makePreview(post.content?.rendered || '');
+  if (!excerpt && preview.length) excerpt = makeExcerpt(preview.join(' '));
   const emb = post._embedded || {};
 
   let image = null;
@@ -110,6 +112,7 @@ export function normalisePost(post, source) {
     source_post_id: String(post.id),
     title,
     excerpt,
+    preview,
     image,
     source: source.name,
     source_slug: source.slug,
@@ -190,19 +193,28 @@ async function saveStatus(db, slug, patch) {
     .run();
 }
 
+/** JSON-encode the preview, dropping trailing paragraphs until it fits the column limit. */
+function previewJson(paras = []) {
+  const p = [...paras];
+  let json = JSON.stringify(p);
+  while (json.length > 4000 && p.length) { p.pop(); json = JSON.stringify(p); }
+  return json;
+}
+
 function upsertStatement(db, a, now) {
   return db.prepare(`INSERT INTO articles (id, source_slug, source_post_id, title, excerpt, image, source_name,
       author, category, categories, tags, language, published_at, updated_at, original_url, canonical_url,
-      title_fingerprint, fetched_at)
-    VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18)
+      title_fingerprint, fetched_at, preview)
+    VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19)
     ON CONFLICT(id) DO UPDATE SET
       title = excluded.title, excerpt = excluded.excerpt, image = excluded.image, author = excluded.author,
       category = CASE WHEN articles.category_locked = 1 THEN articles.category ELSE excluded.category END,
       categories = excluded.categories, tags = excluded.tags, language = excluded.language,
-      updated_at = excluded.updated_at, fetched_at = excluded.fetched_at`)
+      updated_at = excluded.updated_at, fetched_at = excluded.fetched_at,
+      preview = CASE WHEN excluded.preview = '[]' THEN articles.preview ELSE excluded.preview END`)
     .bind(a.id, a.source_slug, a.source_post_id, a.title, a.excerpt, a.image, a.source, a.author, a.category,
       JSON.stringify(a.categories), JSON.stringify(a.tags), a.language, a.published_at, a.updated_at,
-      a.original_url, a.canonical_url, a.title_fingerprint, now);
+      a.original_url, a.canonical_url, a.title_fingerprint, now, previewJson(a.preview));
 }
 
 /**

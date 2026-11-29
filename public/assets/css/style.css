@@ -623,6 +623,7 @@ mark { background: #ffe1e6; color: inherit; padding: 0 1px; border-radius: 2px; 
 .breadcrumb li + li::before { content: "/"; margin-right: 6px; color: #c3cad4; }
 .article { padding: 36px 0 20px; }
 .article__grid { display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: 44px; align-items: start; }
+.article__grid > * { min-width: 0; }
 .article__head { display: grid; gap: 16px; margin: 18px 0 24px; }
 .article__kicker { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .label { display: inline-flex; align-items: center; height: 26px; padding: 0 10px; border-radius: 6px; font-size: 11px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
@@ -632,7 +633,8 @@ mark { background: #ffe1e6; color: inherit; padding: 0 1px; border-radius: 2px; 
 .article__title { font-family: var(--font-title); font-size: clamp(30px, 4vw, 48px); line-height: 1.1; font-weight: 700; letter-spacing: -0.01em; }
 .article__dek { font-size: 19px; line-height: 1.6; color: #374151; }
 .article__byline { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; padding: 14px 0; border-block: 1px solid var(--line); }
-.article__byline .byline { font-size: 14px; }
+.article__byline .byline { font-size: 14px; max-width: 100%; }
+.article__byline .byline__text { white-space: normal; }
 .article__byline .byline__avatar { width: 38px; height: 38px; font-size: 13px; }
 .share { display: flex; gap: 6px; }
 .share a, .share button { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; border: 1px solid var(--line); color: var(--text); background: var(--surface); }
@@ -641,14 +643,24 @@ mark { background: #ffe1e6; color: inherit; padding: 0 1px; border-radius: 2px; 
 .article__figure { margin: 0 0 22px; }
 .article__figure .card__media { aspect-ratio: 16 / 9; }
 .article__figure figcaption { font-size: 12.5px; color: var(--subtle); margin-top: 8px; }
+.article__body { margin: 4px 0 28px; }
+.article__meta-line { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--subtle); margin-bottom: 14px; }
+.prose.article__prose { max-width: 680px; padding: 0 0 8px; }
+.article__prose p { font-size: 18px; line-height: 1.8; color: #1f2937; }
+.article__prose p + p { margin-top: 18px; }
+.article__continue { display: flex; align-items: center; justify-content: space-between; gap: 16px; max-width: 680px; margin-top: 20px; padding: 16px 18px 16px 22px; border-radius: 14px; background: var(--red); color: #fff; transition: transform .2s var(--ease), box-shadow .2s; }
+.article__continue:hover { transform: translateY(-1px); box-shadow: var(--shadow); }
+.article__continue:hover .pill-link__icon svg { transform: translate(2px, -2px); }
+.article__continue small { display: block; font-size: 12.5px; opacity: .85; }
+.article__continue b { font-family: var(--font-head); font-size: 18px; font-weight: 800; }
 .attribution {
   border: 1px solid var(--line); border-left: 4px solid var(--blue); border-radius: 12px; padding: 20px 22px; background: var(--surface-2); display: grid; gap: 12px;
 }
 .attribution h2 { font-family: var(--font-head); font-size: 16px; font-weight: 800; }
 .attribution p { font-size: 14px; color: var(--muted); }
-.attribution dl { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; font-size: 13.5px; margin: 0; }
+.attribution dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 16px; font-size: 13.5px; margin: 0; }
 .attribution dt { color: var(--subtle); }
-.attribution dd { margin: 0; font-weight: 600; word-break: break-word; }
+.attribution dd { margin: 0; font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
 .article__cta { display: flex; flex-wrap: wrap; gap: 10px; margin: 24px 0; }
 .article__tools { display: flex; flex-wrap: wrap; gap: 16px; font-size: 13px; color: var(--subtle); padding-top: 16px; border-top: 1px solid var(--line); }
 .article__tools button { color: var(--blue); font-weight: 600; text-decoration: underline; }

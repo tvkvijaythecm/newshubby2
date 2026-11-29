@@ -9,7 +9,7 @@ import worker from '../src/worker.js';
 import { createEnv } from '../scripts/local-env.mjs';
 import { normalisePost, dedupe, syncAll, fetchWithRetry } from '../src/services/aggregator.js';
 import { categorise } from '../src/services/categoriser.js';
-import { detectLanguage, canonicalUrl, stripHtml } from '../src/utils/text.js';
+import { detectLanguage, canonicalUrl, stripHtml, makePreview } from '../src/utils/text.js';
 import { getSource } from '../src/services/sources.js';
 
 const hoursAgo = (h) => new Date(Date.now() - h * 3600_000).toISOString().replace(/\.\d+Z$/, '');
@@ -22,6 +22,7 @@ function wpPost(host, id, title, excerpt, { hours = 1, cats = ['News'], tags = [
     link: `https://${host}/2026/11/test-fixture-${id}/`,
     title: { rendered: title },
     excerpt: { rendered: `<p>${excerpt}</p>\n` },
+    content: { rendered: `<p>${excerpt} This is the opening paragraph of the fixture story with enough words.</p><p>A second paragraph adds more detail for readers of the preview page.</p>` },
     _embedded: {
       author: [{ name: 'Fixture Author' }],
       'wp:featuredmedia': img ? [{ source_url: `https://${host}/wp-content/uploads/fixture-${id}.jpg` }] : [],
@@ -101,6 +102,25 @@ test('normalisePost extracts fields and rejects foreign links', () => {
   assert.match(a.image, /^https:\/\/www\.lowyat\.net\//);
   assert.ok(!a.excerpt.includes('<'));
   assert.equal(normalisePost({ ...FIXTURES['www.lowyat.net'][0], link: 'https://evil.example/x' }, s), null);
+});
+
+test('makePreview keeps opening paragraphs only, capped and cleaned', () => {
+  const para = (n) => `<p>Paragraph ${n} ${'word '.repeat(60)}end.</p>`;
+  const html = `<figure><img src="x"><figcaption>Photo caption text here</figcaption></figure>${para(1)}<p>Related: something else entirely here</p>${para(2)}${para(3)}${para(4)}<p>The post X appeared first on Y.</p>`;
+  const p = makePreview(html);
+  assert.ok(p.length >= 3 && p.length <= 4, `got ${p.length} paragraphs`);
+  assert.match(p[0], /^Paragraph 1 /);
+  assert.ok(!p.some((t) => /caption|Related:|appeared first/.test(t)));
+  assert.ok(p.join(' ').split(/\s+/).length <= 200);
+  const short = makePreview(html, { maxWords: 100 });
+  assert.equal(short.length, 2);
+  assert.match(short[1], /…$/);
+  assert.deepEqual(makePreview(''), []);
+  const zh = makePreview(`<p>${'马来西亚智能手机市场价格公布'.repeat(20)}</p><p>${'第二段内容'.repeat(80)}</p>`);
+  assert.ok(zh.join('').length <= 420, `zh preview too long: ${zh.join('').length}`);
+  const tweet = makePreview('<p>Opening paragraph of the story, long enough to keep.</p><blockquote class="twitter-tweet"><p>Embedded tweet text that should vanish</p>— Someone</blockquote>');
+  assert.deepEqual(tweet, ['Opening paragraph of the story, long enough to keep.']);
+  assert.ok(!makePreview('<p>Hello <script>alert(1)</script> world, this is a long enough sentence.</p>')[0].includes('<'));
 });
 
 test('dedupe removes same URL and near-identical headlines', () => {
@@ -217,6 +237,8 @@ test('GET /api/news/:id with related, 404 for unknown', async () => {
   const r = await call(env, '/api/news/lowyat-101');
   assert.equal(r.status, 200);
   assert.equal(r.body.article.type, 'aggregated');
+  assert.equal(r.body.article.preview.length, 2);
+  assert.match(r.body.article.preview[1], /^A second paragraph/);
   assert.ok(Array.isArray(r.body.related));
   assert.equal((await call(env, '/api/news/lowyat-999')).status, 404);
 });

@@ -85,6 +85,7 @@
   .footer__col--contact { grid-column: 1 / -1; }
   .lead-split__title { font-size: 26px; }
   .article__dek { font-size: 17px; }
+  .article__prose p { font-size: 17px; line-height: 1.75; }
   .article__byline { flex-direction: column; align-items: flex-start; }
   .filters__count { margin-left: 0; width: 100%; }
   .back-to-top { right: 14px; bottom: 14px; width: 42px; height: 42px; }

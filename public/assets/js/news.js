@@ -475,6 +475,16 @@
       var catTitle = U.catLabel(a.category);
       var url = location.origin + '/article.html?id=' + encodeURIComponent(a.id);
       var readHref = U.safeUrl(a.original_url);
+      var paras = Array.isArray(a.preview) ? a.preview.filter(function (p) { return p && typeof p === 'string'; }) : [];
+      var hasBody = paras.length > 0;
+      var words = paras.join(' ').split(/\s+/).length;
+      var bodyHtml = hasBody
+        ? '<section class="article__body" aria-label="Story preview">' +
+            '<div class="article__meta-line"><span>' + esc(original ? 'NEWSHUB.MY' : 'Preview from ' + a.source) + '</span><span class="meta__dot" aria-hidden="true"></span><span>' + Math.max(1, Math.round(words / 220)) + ' min read</span></div>' +
+            '<div class="prose article__prose">' + paras.map(function (p) { return '<p>' + esc(p) + '</p>'; }).join('') + '</div>' +
+            (!original && readHref ? '<a class="article__continue" href="' + esc(readHref) + '" target="_blank" rel="noopener"><span><small>Continue reading the full story on</small><b>' + esc(a.source) + '</b></span><span class="pill-link__icon" aria-hidden="true">' + ARROW + '</span></a>' : '') +
+          '</section>'
+        : '';
 
       root.innerHTML =
         '<nav aria-label="Breadcrumb"><ol class="breadcrumb"><li><a href="/">Home</a></li><li><a href="category.html?c=' + esc(a.category) + '">' + esc(catTitle) + '</a></li><li aria-current="page">' + esc(a.source) + '</li></ol></nav>' +
@@ -483,7 +493,7 @@
           (original ? '<span class="label label--outline">NEWSHUB.MY Original</span>' : '<span class="label label--blue">Aggregated · ' + esc(a.source) + '</span>') +
           (a.demo ? '<span class="tag-demo">DEMO</span>' : '') + (a.breaking ? '<span class="tag-breaking">BREAKING · VERIFIED</span>' : '') + '</div>' +
           '<h1 class="article__title">' + esc(a.title) + '</h1>' +
-          '<p class="article__dek">' + esc(a.excerpt) + '</p>' +
+          (hasBody ? '' : '<p class="article__dek">' + esc(a.excerpt) + '</p>') +
           '<div class="article__byline"><div class="byline"><span class="byline__avatar" aria-hidden="true">' + esc(U.initials(a.author || a.source)) + '</span>' +
             '<span class="byline__text">' + (a.author ? '<b>' + esc(a.author) + '</b> <span>for ' + esc(a.source) + '</span>' : '<b>' + esc(a.source) + '</b>') +
             '<br><span><time datetime="' + esc(a.published_at) + '">' + esc(U.formatDate(a.published_at, { weekday: 'short' })) + ' MYT</time>' +
@@ -492,11 +502,12 @@
         '</header>' +
         '<figure class="article__figure"><div class="card__media">' + T.img(a, { eager: true }) + '</div>' +
           '<figcaption>' + (a.demo ? 'Generated illustration for demonstration.' : 'Image: ' + esc(a.source)) + '</figcaption></figure>' +
+        bodyHtml +
         '<section class="attribution" aria-labelledby="attr-h">' +
           '<h2 id="attr-h">' + (original ? 'NEWSHUB.MY original reporting' : 'This is a preview of a story by ' + esc(a.source)) + '</h2>' +
           '<p>' + (a.demo ? 'This is demonstration content used while the news API is not connected. It is not a real news story.'
             : original ? 'This article was reported and edited by the NEWSHUB.MY newsroom.'
-            : 'NEWSHUB.MY shows the headline and a short excerpt with permission-friendly attribution. The full story, its reporting and all rights belong to ' + esc(a.source) + '. Please read it on the publisher’s website.') + '</p>' +
+            : 'NEWSHUB.MY shows the headline and ' + (hasBody ? 'the opening paragraphs' : 'a short excerpt') + ' with attribution. The full story, its reporting and all rights belong to ' + esc(a.source) + '. Please read it on the publisher’s website.') + '</p>' +
           '<dl><dt>Publisher</dt><dd>' + esc(a.source) + '</dd>' +
           (a.author ? '<dt>Author</dt><dd>' + esc(a.author) + '</dd>' : '') +
           '<dt>Published</dt><dd>' + esc(U.formatDate(a.published_at)) + ' MYT</dd>' +
@@ -504,7 +515,7 @@
           (readHref ? '<dt>Original URL</dt><dd><a href="' + esc(readHref) + '" target="_blank" rel="noopener">' + esc(readHref) + '</a></dd>' : '') + '</dl>' +
         '</section>' +
         '<div class="article__cta">' +
-          (readHref ? '<a class="btn btn--red" href="' + esc(readHref) + '" target="_blank" rel="noopener">Read Full Article at ' + esc(a.source) + ' ↗</a>' : '') +
+          (readHref && !hasBody ? '<a class="btn btn--red" href="' + esc(readHref) + '" target="_blank" rel="noopener">Read Full Article at ' + esc(a.source) + ' ↗</a>' : '') +
           '<a class="btn btn--ghost" href="category.html?c=' + esc(a.category) + '">More ' + esc(catTitle) + '</a></div>' +
         '<div class="article__tools"><span>Spotted an error?</span><button type="button" data-report="correction">Request a correction</button><button type="button" data-report="report">Report this content</button>' +
           (!original ? '<button type="button" data-report="takedown">Publisher takedown request</button>' : '') + '</div>' +

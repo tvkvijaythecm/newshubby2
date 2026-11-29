@@ -118,7 +118,12 @@ export async function createD1(file = ':memory:') {
   d.exec('PRAGMA foreign_keys = ON');
   const dir = join(ROOT, 'migrations');
   for (const f of readdirSync(dir).filter((n) => n.endsWith('.sql')).sort()) {
-    d.exec(readFileSync(join(dir, f), 'utf8'));
+    try {
+      d.exec(readFileSync(join(dir, f), 'utf8'));
+    } catch (e) {
+      // A persisted local database has already applied ALTER TABLE migrations.
+      if (!/duplicate column/i.test(e.message)) throw e;
+    }
   }
   return {
     driver: d.name,

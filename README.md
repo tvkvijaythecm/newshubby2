@@ -2,7 +2,7 @@
 
 A Malaysian digital news aggregation portal: a static HTML/CSS/vanilla JS frontend, and a REST API on a Cloudflare Worker backed by **D1** (articles), **KV** (cache) and **Cron Triggers** (feed sync every 10 minutes).
 
-Stories come from the public WordPress REST APIs of Lowyat.NET, SoyaCincau, Wiser.my, KL Gadget Guy and Zing Gadget. Only the **headline, a short excerpt, the image URL and metadata** are stored, and every story links to the original article.
+Stories come from the public WordPress REST APIs of Lowyat.NET, SoyaCincau, Wiser.my, KL Gadget Guy and Zing Gadget. Only the **headline, a short excerpt, a reading preview (the opening paragraphs, capped at ~200 words), the image URL and metadata** are stored, and every story links to the original article for the rest.
 
 ---
 
@@ -31,7 +31,7 @@ There are 19 tests for normalisation, language detection, categorisation, de-dup
 npx wrangler login
 npx wrangler d1 create newshub                 # copy the database_id into wrangler.toml
 npx wrangler kv namespace create CACHE         # copy the id into wrangler.toml
-npm run db:migrate:remote                      # creates tables from migrations/0001_initial.sql
+npm run db:migrate:remote                      # applies everything in migrations/
 npx wrangler secret put ADMIN_TOKEN            # long random string, for POST /api/admin/sync
 npm run deploy                                 # minifies public/ -> dist/, then wrangler deploy
 ```
@@ -63,7 +63,7 @@ Every list endpoint returns:
 | GET | `/api/news/trending` | Ranked by first-party page views over the last 48 h (`basis: "page_views"`) |
 | GET | `/api/news/sources` | Source directory with feed status and last sync |
 | GET | `/api/news/search?q=keyword` | Same filters as `/api/news` |
-| GET | `/api/news/:id` | Article plus `related[]` |
+| GET | `/api/news/:id` | Article plus `related[]`; the article includes `preview[]` (opening paragraphs, plain text) |
 | POST | `/api/news/:id/view` | Records a page view (anonymous daily counter) |
 | POST | `/api/newsletter` | `{ email, language }` |
 | POST | `/api/reports` | `{ type: correction\|report\|takedown\|contact, message, article_id?, name?, email? }` |
@@ -115,7 +115,7 @@ src/
   routes/          news.js · system.js (health, forms, admin) · feeds.js (RSS)
   services/        aggregator.js · categoriser.js · cache.js · sources.js · repository.js
   utils/           text.js (sanitising, language, dedupe) · http.js · validate.js · ratelimit.js
-migrations/        0001_initial.sql
+migrations/        0001_initial.sql · 0002_article_preview.sql
 scripts/           dev-server.mjs (local preview) · local-env.mjs (D1/KV stand-ins) · minify.mjs (build)
 tests/             api.test.mjs
 ```

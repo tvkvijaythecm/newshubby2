@@ -24,7 +24,7 @@ html[data-theme="dark"] .cat-section { border-top-color: #eef2f7; }
 html[data-theme="dark"] .skeleton { background: #15253b; }
 html[data-theme="dark"] .skeleton::after { background: linear-gradient(90deg, transparent, rgba(255,255,255,.06), transparent); }
 html[data-theme="dark"] .ad-slot { border-color: #2b3c55; background: repeating-linear-gradient(135deg, #0f1d30 0 10px, transparent 10px 20px), #0f1d30; }
-html[data-theme="dark"] .article__dek, html[data-theme="dark"] .prose p, html[data-theme="dark"] .prose li { color: #c9d2de; }
+html[data-theme="dark"] .article__dek, html[data-theme="dark"] .prose p, html[data-theme="dark"] .article__prose p, html[data-theme="dark"] .prose li { color: #c9d2de; }
 html[data-theme="dark"] .label--outline { border-color: #9fb6d6; color: #cfe0f5; }
 html[data-theme="dark"] .label--blue { background: #0f2c52; color: #9cc6ff; }
 html[data-theme="dark"] .view-all, html[data-theme="dark"] .prose a, html[data-theme="dark"] .contact-card a, html[data-theme="dark"] .article__tools button { color: #7fb3ff; }

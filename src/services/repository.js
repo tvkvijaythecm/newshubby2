@@ -7,7 +7,7 @@ const COLS = `id, source_slug, title, excerpt, image, source_name, author, categ
 export function rowToArticle(r) {
   let tags = [];
   try { tags = JSON.parse(r.tags || '[]'); } catch { /* ignore */ }
-  return {
+  const out = {
     id: r.id,
     title: r.title,
     excerpt: r.excerpt,
@@ -24,6 +24,11 @@ export function rowToArticle(r) {
     breaking: Boolean(r.is_breaking && r.verified_at),
     tags: tags.slice(0, 8),
   };
+  if (r.preview !== undefined) {
+    try { out.preview = JSON.parse(r.preview || '[]'); } catch { out.preview = []; }
+    if (!Array.isArray(out.preview)) out.preview = [];
+  }
+  return out;
 }
 
 export function klDay(date = new Date(), offsetDays = 0) {
@@ -65,7 +70,7 @@ export async function listArticles(db, q) {
 }
 
 export async function getArticle(db, id) {
-  const row = await db.prepare(`SELECT ${COLS} FROM articles WHERE id = ?1 AND hidden = 0`).bind(id).first();
+  const row = await db.prepare(`SELECT ${COLS}, preview FROM articles WHERE id = ?1 AND hidden = 0`).bind(id).first();
   return row ? rowToArticle(row) : null;
 }
 
