@@ -249,6 +249,7 @@
     { id: 'ads', label: 'Ads', icon: '<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 15l2.5-6 2.5 6M7.8 13h3.4M15 9v6h1.5a2 2 0 0 0 0-6z"/>', tab: true },
     { id: 'pages', label: 'Pages', icon: '<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h7"/>', tab: true },
     { id: 'settings', label: 'Site settings', icon: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>' },
+    { id: 'media', label: 'Media', icon: '<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="m21 16-5-5-8 8"/>' },
     { id: 'icon', label: 'App icon', icon: '<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M9 15V9l6 6V9"/>' },
     { id: 'profile', label: 'My profile', icon: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>' },
     { id: 'admins', label: 'Admins', icon: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6 6 0 0 1 3.5 6"/>', owner: true },
@@ -716,6 +717,93 @@
       img.src = URL.createObjectURL(file);
     });
   }
+
+  /* ================================================================ Media library */
+  var MEDIA_FOLDERS = [['ads', 'Ad banners'], ['stories', 'Story images'], ['icons', 'App icons'], ['avatars', 'Profile photos']];
+  function storageList(folder) {
+    return token().then(function (t) {
+      return fetch(SB.url + '/storage/v1/object/list/media', {
+        method: 'POST',
+        headers: { apikey: SB.key, Authorization: 'Bearer ' + t, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ prefix: folder, limit: 500, sortBy: { column: 'created_at', order: 'desc' } }),
+      });
+    }).then(function (r) {
+      if (!r.ok) throw new Error('Could not list files (' + r.status + ')');
+      return r.json();
+    }).then(function (rows) {
+      return (rows || []).filter(function (f) { return f.id; }).map(function (f) { f.path = folder + '/' + f.name; return f; });
+    });
+  }
+  function storageDelete(paths) {
+    return token().then(function (t) {
+      return fetch(SB.url + '/storage/v1/object/media', {
+        method: 'DELETE',
+        headers: { apikey: SB.key, Authorization: 'Bearer ' + t, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ prefixes: paths }),
+      });
+    }).then(function (r) { if (!r.ok) throw new Error('Delete failed (' + r.status + ')'); return r.json(); });
+  }
+  function fmtSize(b) { return b > 1048576 ? (b / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB'; }
+
+  VIEWS.media = function (out) {
+    return Promise.all([
+      Promise.all(MEDIA_FOLDERS.map(function (f) { return storageList(f[0]); })),
+      db('ads?select=name,image_url,mobile_image_url'),
+      db('headlines?select=title,image_url,body_html'),
+      db('site_settings?select=value&key=eq.app_icon'),
+      db('admin_users?select=email,avatar_url'),
+    ]).then(function (res) {
+      // Where each file is used, so deleting a live image needs a clear confirmation.
+      var used = {};
+      function mark(url, where) {
+        var m = /\/object\/public\/media\/(.+?)(?:["?\s]|$)/.exec(url || '');
+        if (m) (used[decodeURIComponent(m[1])] = used[decodeURIComponent(m[1])] || []).push(where);
+      }
+      (res[1] || []).forEach(function (a) { mark(a.image_url, 'Ad: ' + a.name); mark(a.mobile_image_url, 'Ad (mobile): ' + a.name); });
+      (res[2] || []).forEach(function (h) {
+        mark(h.image_url, 'Headline: ' + h.title);
+        (String(h.body_html || '').match(/https:\/\/[^"'\s<>]+\/object\/public\/media\/[^"'\s<>]+/g) || []).forEach(function (u) { mark(u + '"', 'Story text: ' + h.title); });
+      });
+      var icon = res[3] && res[3][0] && res[3][0].value;
+      if (icon && typeof icon === 'object') Object.keys(icon).forEach(function (k) { mark(icon[k], 'App icon'); });
+      (res[4] || []).forEach(function (a) { mark(a.avatar_url, 'Profile photo: ' + a.email); });
+
+      var files = [].concat.apply([], res[0]);
+      var total = files.reduce(function (n, f) { return n + ((f.metadata && f.metadata.size) || 0); }, 0);
+      var unused = files.filter(function (f) { return !used[f.path]; });
+      out.innerHTML = '<div class="toolbar"><p class="muted">Every image uploaded in the admin panel: ' + files.length + ' files, ' + fmtSize(total) + '. Files marked “Not used” are not shown anywhere on the site.</p>' +
+        (unused.length ? '<div class="toolbar__actions"><button class="btn btn--ghost btn--sm" type="button" data-del-unused>Delete ' + unused.length + ' unused</button></div>' : '') + '</div>' +
+        MEDIA_FOLDERS.map(function (f) {
+          var list = res[0][MEDIA_FOLDERS.indexOf(f)];
+          return '<section class="card"><h2 class="card__h">' + esc(f[1]) + ' <span class="pill">' + list.length + '</span></h2>' +
+            (list.length ? '<ul class="media-grid">' + list.map(function (x) {
+              var url = SB.url + '/storage/v1/object/public/media/' + x.path;
+              var where = used[x.path];
+              return '<li class="media-item" data-path="' + esc(x.path) + '"><a class="media-item__img" href="' + esc(url) + '" target="_blank" rel="noopener"><img src="' + esc(url) + '" alt="" loading="lazy"></a>' +
+                '<div class="media-item__info"><span class="pill ' + (where ? 'pill--ok' : '') + '" title="' + esc(where ? where.join('\n') : '') + '">' + (where ? 'In use' : 'Not used') + '</span>' +
+                '<small class="muted">' + esc(fmtSize((x.metadata && x.metadata.size) || 0)) + ' · ' + esc(fmtDate(x.created_at)) + '</small>' +
+                (where ? '<small class="muted media-item__where">' + esc(where.join(', ')) + '</small>' : '') + '</div>' +
+                '<div class="media-item__actions"><button type="button" class="btn btn--ghost btn--sm" data-copy-url>Copy link</button><button type="button" class="btn btn--ghost btn--sm media-item__del" data-del>Delete</button></div></li>';
+            }).join('') + '</ul>' : '<p class="muted small">No files.</p>') + '</section>';
+        }).join('');
+
+      $$('[data-path]', out).forEach(function (li) {
+        var path = li.dataset.path, url = SB.url + '/storage/v1/object/public/media/' + path;
+        $('[data-copy-url]', li).addEventListener('click', function () {
+          (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(function () { toast('Link copied'); }, function () { prompt('Copy this link:', url); });
+        });
+        $('[data-del]', li).addEventListener('click', function () {
+          var where = used[path];
+          var q = where ? 'This image is still used by:\n• ' + where.join('\n• ') + '\n\nDelete it anyway? It will show as a broken image there.' : 'Delete this image permanently?';
+          confirmDo(q, function () { return storageDelete([path]); }, 'Image deleted');
+        });
+      });
+      var bulk = $('[data-del-unused]', out);
+      if (bulk) bulk.addEventListener('click', function () {
+        confirmDo('Delete ' + unused.length + ' images that are not used anywhere on the site?', function () { return storageDelete(unused.map(function (f) { return f.path; })); }, 'Unused images deleted');
+      });
+    });
+  };
 
   /* ================================================================ Profile */
   VIEWS.profile = function (out) {
