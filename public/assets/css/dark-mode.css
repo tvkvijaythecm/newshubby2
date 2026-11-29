@@ -40,3 +40,5 @@ html[data-theme="dark"] img { filter: brightness(.92); }
   html[data-theme="dark"] .tabbar { background: rgba(11, 22, 38, .94); border-top-color: var(--line); }
 }
 html[data-theme="dark"] .install-banner { background: var(--surface-2); }
+html[data-theme="dark"] .card:hover .card__title, html[data-theme="dark"] .card .meta a:hover, html[data-theme="dark"] .view-all:hover,
+html[data-theme="dark"] .numbered a:hover, html[data-theme="dark"] .sources a:hover { color: #ff8a9c; }
