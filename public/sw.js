@@ -2,7 +2,7 @@
  * - Pages and news API: network first, cached copy when offline.
  * - CSS, JS, fonts, icons: served from cache instantly, refreshed in the background.
  * - Never caches the admin panel, tracking or form posts. */
-const VERSION = 'nh-v2';
+const VERSION = 'nh-v3';
 const SHELL = [
   '/', '/index.html', '/category.html', '/article.html', '/search.html', '/page.html', '/404.html',
   '/assets/css/style.css', '/assets/css/responsive.css', '/assets/css/dark-mode.css',

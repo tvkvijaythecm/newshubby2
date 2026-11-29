@@ -142,7 +142,7 @@ Errors use real HTTP status codes (400, 404, 405, 413, 415, 422, 429, 503) and h
 public/            static site (index, category, article, search, about, contact, privacy, terms, 404)
   assets/css       style.css · responsive.css · dark-mode.css
   assets/js        api.js (config, utils, API client, demo data) · news.js (templates, pages) · search.js · animations.js · app.js
-  assets/fonts     self-hosted Inter, Manrope, Playfair Display (SIL OFL)
+  assets/fonts     self-hosted Inter, Manrope (SIL OFL), Roboto Slab headlines (Apache 2.0)
   _headers         CSP + security headers for static assets
 api/index.js       Vercel Function adapter (in-memory database, self-syncing)
 public/admin/      admin panel (Supabase auth + data)
