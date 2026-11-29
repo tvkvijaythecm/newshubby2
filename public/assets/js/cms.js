@@ -94,7 +94,7 @@
         var ad = list[Math.floor(Math.random() * list.length)];
         var html = adHtml(ad);
         if (!html) return;
-        el.innerHTML = '<span class="ad-label">Ad</span>' + html;
+        el.innerHTML = html;
         el.classList.add('has-ad');
       });
     });
