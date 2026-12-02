@@ -245,6 +245,7 @@
   /* ================================================================ app chrome + routing */
   var SECTIONS = [
     { id: 'dashboard', label: 'Traffic', icon: '<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>', tab: true },
+    { id: 'requests', label: 'Requests', icon: '<path d="M4 13h4l2 3h4l2-3h4"/><path d="M5.5 6.5 4 13v5a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-5l-1.5-6.5A1 1 0 0 0 17.5 5h-11a1 1 0 0 0-1 .8z"/>' },
     { id: 'headlines', label: 'Headlines', icon: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9h10M7 13h10M7 17h6"/>', tab: true },
     { id: 'ads', label: 'Ads', icon: '<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 15l2.5-6 2.5 6M7.8 13h3.4M15 9v6h1.5a2 2 0 0 0 0-6z"/>', tab: true },
     { id: 'pages', label: 'Pages', icon: '<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h7"/>', tab: true },
@@ -268,6 +269,21 @@
     var name = me.display_name || me.email;
     av.innerHTML = me.avatar_url ? '<img src="' + esc(U.safeUrl(me.avatar_url)) + '" alt="">' : esc(U.initials ? U.initials(name) : name.slice(0, 2).toUpperCase());
     av.title = name;
+    refreshRequestBadge();
+  }
+
+  /* Count of new requests, shown on Requests in the sidebar and the More list, and on More in the phone tab bar. */
+  function refreshRequestBadge() {
+    db('requests?select=id&status=eq.new&limit=100').then(function (rows) {
+      var n = (rows || []).length;
+      $$('[data-nav] [data-sec="requests"], [data-tabbar] [data-sec="more"], [data-outlet] .list-menu a[href="#requests"]').forEach(function (a) {
+        var b = $('.nav-badge', a);
+        if (!n) { if (b) a.removeChild(b); return; }
+        if (!b) { b = document.createElement('b'); b.className = 'nav-badge'; a.appendChild(b); }
+        b.textContent = n > 99 ? '99+' : String(n);
+        b.setAttribute('aria-label', n + ' new');
+      });
+    }, function () { /* only a hint; the Requests view shows real errors */ });
   }
 
   var VIEWS = {};
@@ -300,7 +316,71 @@
     }).join('') + '<a href="/" target="_blank" rel="noopener">' + svg('<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>') + '<span>View site</span><i aria-hidden="true">↗</i></a>' +
       '<button type="button" data-signout>' + svg('<path d="M15 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4M10 17l5-5-5-5M15 12H3"/>') + '<span>Sign out</span></button></div>';
     $('[data-signout]', out).addEventListener('click', signOut);
+    refreshRequestBadge();
   };
+
+  /* ================================================================ Requests inbox */
+  var REQ_TYPES = { takedown: ['Content removal', 'pill--red'], report: ['Content report', 'pill--red'], correction: ['Correction', 'pill--blue'], contact: ['Message', ''] };
+  var REQ_STATUS = { 'new': ['New', 'pill--blue'], in_review: ['In review', ''], done: ['Done', 'pill--ok'] };
+  var reqFilter = 'open';
+  VIEWS.requests = function (out) {
+    var q = 'requests?select=*&order=created_at.desc&limit=200';
+    if (reqFilter === 'open') q += '&status=in.(new,in_review)';
+    else if (reqFilter === 'done') q += '&status=eq.done';
+    return db(q).then(function (rows) {
+      rows = rows || [];
+      var filters = [['open', 'Open'], ['done', 'Done'], ['all', 'All']];
+      out.innerHTML =
+        '<div class="toolbar"><p class="muted">Messages, corrections, reports and content removal requests sent from the site. Reply by email, then mark each one done.</p>' +
+        '<div class="toolbar__actions"><div class="seg" role="group" aria-label="Show">' + filters.map(function (f) {
+          return '<button type="button" data-filter="' + f[0] + '" aria-pressed="' + (f[0] === reqFilter) + '">' + f[1] + '</button>';
+        }).join('') + '</div></div></div>' +
+        (rows.length ? '<ul class="items">' + rows.map(requestItem).join('') + '</ul>'
+          : '<div class="empty"><b>' + (reqFilter === 'open' ? 'No open requests' : 'No requests here') + '</b><p>New submissions from the site appear here.</p></div>');
+      $$('[data-filter]', out).forEach(function (b) { b.addEventListener('click', function () { reqFilter = b.dataset.filter; route(); }); });
+      $$('[data-req]', out).forEach(function (li) {
+        var row = rows.filter(function (r) { return String(r.id) === li.dataset.req; })[0];
+        li.addEventListener('click', function (e) {
+          var act = e.target.closest('[data-act]'); if (!act) return;
+          if (act.dataset.act === 'del') {
+            confirmDo('Delete this request from ' + (row.name || row.email || 'an anonymous sender') + '? This cannot be undone.', function () { return db('requests?id=eq.' + row.id, { method: 'DELETE' }).then(refreshRequestBadge); }, 'Request deleted');
+            return;
+          }
+          var next = act.dataset.act;
+          if (!REQ_STATUS[next]) return;
+          db('requests?id=eq.' + row.id, { method: 'PATCH', body: { status: next, updated_at: new Date().toISOString() } })
+            .then(function () { toast('Marked ' + REQ_STATUS[next][0].toLowerCase()); refreshRequestBadge(); route(); }, function (er) { toast(friendly(er), true); });
+        });
+      });
+      refreshRequestBadge();
+    });
+  };
+  function requestItem(r) {
+    var t = REQ_TYPES[r.type] || [r.type, ''], st = REQ_STATUS[r.status] || [r.status, ''];
+    // Content removal requests arrive as "Label: value | Label: value"; show one field per line.
+    var parts = String(r.message || '').split(' | ').filter(function (p) { return p !== 'CONTENT REMOVAL REQUEST'; });
+    var body = parts.length > 1
+      ? '<dl class="req__fields">' + parts.map(function (p) {
+          var i = p.indexOf(': ');
+          return i > 0 ? '<div><dt>' + esc(p.slice(0, i)) + '</dt><dd>' + linkify(p.slice(i + 2)) + '</dd></div>' : '<div><dd>' + esc(p) + '</dd></div>';
+        }).join('') + '</dl>'
+      : '<p class="req__msg">' + esc(r.message) + '</p>';
+    var who = r.name || r.email || 'Anonymous';
+    var reply = r.email ? '<a class="btn btn--red btn--sm" href="mailto:' + esc(r.email) + '?subject=' + encodeURIComponent('Re: your ' + t[0].toLowerCase() + ' to NEWSHUB.MY') + '">Reply by email</a>' : '';
+    var story = r.article_id ? '<a class="btn btn--ghost btn--sm" href="/article.html?id=' + encodeURIComponent(r.article_id) + '" target="_blank" rel="noopener">Open story ↗</a>' : '';
+    var moves = r.status === 'done' ? '<button type="button" class="btn btn--ghost btn--sm" data-act="in_review">Reopen</button>'
+      : (r.status === 'new' ? '<button type="button" class="btn btn--ghost btn--sm" data-act="in_review">Mark in review</button>' : '') + '<button type="button" class="btn btn--ghost btn--sm" data-act="done">Mark done</button>';
+    return '<li class="item req" data-req="' + r.id + '"><div class="item__body">' +
+      '<div class="item__meta"><span class="pill ' + t[1] + '">' + esc(t[0]) + '</span><span class="pill ' + st[1] + '">' + esc(st[0]) + '</span></div>' +
+      '<b class="item__title">' + esc(who) + '</b>' +
+      '<small class="muted">' + esc(fmtDate(r.created_at)) + (r.email && r.name ? ' · ' + esc(r.email) : '') + (r.article_id ? ' · Story ' + esc(r.article_id) : '') + '</small>' +
+      body + '</div>' +
+      '<div class="item__actions">' + reply + story + moves + '<button type="button" class="icon-sm icon-sm--bad" data-act="del" aria-label="Delete request">✕</button></div></li>';
+  }
+  function linkify(text) {
+    var url = /^https?:\/\/\S+$/.test(text) ? U.safeUrl(text) : '';
+    return url ? '<a href="' + esc(url) + '" target="_blank" rel="noopener noreferrer">' + esc(text) + '</a>' : esc(text);
+  }
 
   /* ================================================================ Traffic dashboard */
   var range = 30;

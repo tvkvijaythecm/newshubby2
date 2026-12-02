@@ -54,7 +54,7 @@ Import the repository in Vercel; `vercel.json` sets everything up, so no project
 - `npm run build` produces the static site in `dist/`.
 - `api/index.js` runs the same API code as a Vercel Function. `/api/*` and `/rss.xml` are rewritten to it.
 - Vercel has no D1, KV or Cron, so each function instance keeps an **in-memory** database and syncs the publisher feeds itself: on its first request (about 4 s), then whenever the data is over 10 minutes old. Vercel's CDN caches API responses for 2 minutes, so most visitors never wait.
-- What does **not** last on Vercel: page views (Trending falls back to most recent), newsletter sign-ups and reports are lost when an instance shuts down. Use the Cloudflare deploy, or connect a database, before collecting those for real.
+- What does **not** last on Vercel: page views (Trending falls back to most recent), newsletter sign-ups are lost when an instance shuts down. Form submissions are safe: they are saved to Supabase and appear in the admin panel under **Requests**.
 - Optional environment variables: `ADMIN_TOKEN`, `SITE_URL`, `CORS_ORIGIN`, `API_RATE_LIMIT`.
 
 ## 3c. Admin panel (`/admin/`)
@@ -64,6 +64,7 @@ Content managed without code changes, stored in Supabase (project `newshub`, Sin
 | Section | What it does |
 |---|---|
 | Traffic | Page views, visitors, top pages, referrers, devices and countries (anonymous daily totals) |
+| Requests | Messages, corrections, content reports and content removal requests from the site; reply by email, mark in review or done. A red count shows new ones |
 | Headlines | Write NEWSHUB.MY stories, or choose a story from the feed and pin it; reorder, publish, mark Breaking |
 | Ads | Image banners (with optional mobile image) or ad-network HTML per slot — header 234×60, leaderboard 970×90, box 300×250 — with start/end dates |
 | Pages | Rich-text editing of About Us, Contact Us, Editorial Policy, Corrections Policy, Advertise With Us, Privacy Policy, Terms of Use, Copyright & Takedown Policy |
@@ -126,7 +127,7 @@ Errors use real HTTP status codes (400, 404, 405, 413, 415, 422, 429, 503) and h
   ```
 - A category describes a story's topic, not a legal finding. To fix a category manually, set `category_locked = 1`.
 - To hide content after a takedown or correction request, set `hidden = 1`.
-- Corrections, reports, takedown requests and contact messages are stored in the `reports` table.
+- Corrections, reports, content removal (takedown) requests and contact messages are saved to Supabase (`requests` table, see `supabase/requests.sql`) and handled in the admin panel under **Requests**. They are also written to the local `reports` table.
 
 ## 7. Before going live: things to fill in
 

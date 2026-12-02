@@ -300,3 +300,24 @@ test('newsletter, reports and admin sync auth', async () => {
   assert.equal((await post('/api/admin/sync', {})).status, 401);
   assert.equal((await post('/api/admin/sync', {}, { authorization: 'Bearer wrong' })).status, 401);
 });
+
+test('form submissions are saved to the CMS, and fail loudly when it is down', async () => {
+  const sent = [];
+  const okCms = async (url, init) => { sent.push({ url, body: JSON.parse(init.body) }); return new Response(null, { status: 204 }); };
+  const env = await createEnv({ CMS_DISABLED: '0', CMS_FETCH: okCms });
+  const post = (body) => call(env, '/api/reports', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+
+  const ok = await post({ type: 'takedown', article_id: 'lowyat-101', name: 'A Person', email: 'a@example.com', message: 'Please remove this.' });
+  assert.equal(ok.status, 201);
+  assert.equal(sent.length, 1);
+  assert.match(sent[0].url, /\/rest\/v1\/rpc\/submit_request$/);
+  assert.deepEqual(sent[0].body, { p_type: 'takedown', p_message: 'Please remove this.', p_name: 'A Person', p_email: 'a@example.com', p_article_id: 'lowyat-101' });
+
+  assert.equal((await post({ type: 'hack', message: 'xxxxxx' })).status, 422);
+  assert.equal(sent.length, 1, 'invalid submissions never reach the CMS');
+
+  env.CMS_FETCH = async () => new Response('{}', { status: 500 });
+  const down = await post({ type: 'contact', email: 'b@example.com', message: 'Hello there' });
+  assert.equal(down.status, 503);
+  assert.equal(down.body.error.code, 'service_unavailable');
+});

@@ -6,8 +6,8 @@
  * publisher feeds itself: on the first request, then again when the data is older than
  * SYNC_EVERY_MS. Vercel's CDN caches GET responses, so most visitors never wait for a sync.
  *
- * Limits compared with Cloudflare: page views (Trending), newsletter sign-ups and reports
- * live only as long as the function instance. Use the Cloudflare deploy for durable storage.
+ * Limits compared with Cloudflare: page views (Trending) and newsletter sign-ups live only as
+ * long as the function instance. Form submissions are also saved to the CMS (admin → Requests). Use the Cloudflare deploy for durable storage.
  *
  * vercel.json rewrites /api/* and /rss.xml here, passing the original path in `__path`.
  */
@@ -64,7 +64,7 @@ async function handle(request) {
 
   const env = await getEnv();
   // CMS-only routes don't need the news database, so they never wait for a feed sync.
-  const cmsOnly = /^\/api\/(site|track|ad-frame)(\/|$)/.test(url.pathname);
+  const cmsOnly = /^\/api\/(site|track|ad-frame|reports)(\/|$)/.test(url.pathname);
   if (!cmsOnly) await ensureFresh(env);
 
   const headers = new Headers(request.headers);

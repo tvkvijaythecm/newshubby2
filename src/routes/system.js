@@ -4,6 +4,7 @@ import { isValidEmail, cleanText, LANGUAGES } from '../utils/validate.js';
 import { checkRateLimit } from '../utils/ratelimit.js';
 import { sourceDirectory, lastSync } from '../services/repository.js';
 import { syncAll } from '../services/aggregator.js';
+import { submitRequest } from '../services/cms.js';
 
 export async function handleHealth(env) {
   const checks = { database: 'unknown', cache: env.CACHE ? 'unknown' : 'not_configured' };
@@ -67,8 +68,16 @@ export async function handleReport(request, env) {
   const email = body.email ? String(body.email).trim() : null;
   if (email && !isValidEmail(email)) throw new HttpError(422, 'invalid_email', 'Please enter a valid email address.');
   const articleId = body.article_id && /^[a-z0-9-]{3,40}$/.test(body.article_id) ? body.article_id : null;
+  const name = cleanText(body.name, 120) || null;
+  // The CMS (Supabase) is where admins read requests; on Vercel the local database is temporary.
+  try {
+    await submitRequest(env, { type, article_id: articleId, name, email, message });
+  } catch (err) {
+    console.error(JSON.stringify({ level: 'error', msg: 'request_not_saved', type, error: String(err && err.message) }));
+    throw new HttpError(503, 'service_unavailable', 'We could not send your request just now. Please try again in a few minutes.');
+  }
   await env.DB.prepare('INSERT INTO reports (type, article_id, name, email, message, created_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6)')
-    .bind(type, articleId, cleanText(body.name, 120) || null, email, message, new Date().toISOString()).run();
+    .bind(type, articleId, name, email, message, new Date().toISOString()).run();
   return json({ success: true, message: 'Thank you. Our editorial team will review your submission.' }, 201, { 'Cache-Control': 'no-store' });
 }
 

@@ -141,6 +141,21 @@ export function headlineToArticle(h, live = null) {
   };
 }
 
+/**
+ * Save a form submission (contact, correction, report, content removal) to the CMS, where the
+ * admin panel's Requests section reads it. Throws when the CMS is unavailable so the caller can
+ * tell the visitor to try again instead of losing the request. Returns false when the CMS is disabled.
+ */
+export async function submitRequest(env, req) {
+  if (!enabled(env)) return false;
+  await rest(env, 'rpc/submit_request', {
+    method: 'POST',
+    fetchImpl: env.CMS_FETCH,
+    body: { p_type: req.type, p_message: req.message, p_name: req.name, p_email: req.email, p_article_id: req.article_id },
+  });
+  return true;
+}
+
 /** Record one page view in the CMS traffic tables (aggregated, no personal data). */
 export async function trackHit(env, hit) {
   if (!enabled(env)) return;

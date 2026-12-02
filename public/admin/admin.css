@@ -220,6 +220,21 @@ body.adm.no-scroll { overflow: hidden; }
   .toolbar__actions .btn { flex: 1; }
 }
 
+/* ------------------------------------------------------------- requests */
+.nav-badge { margin-left: auto; min-width: 20px; padding: 0 6px; border-radius: 999px; background: var(--red); color: #fff; font-size: 11px; font-weight: 700; text-align: center; line-height: 18px; }
+.side__item[aria-current="page"] .nav-badge { background: #fff; color: var(--red); }
+.adm-tabbar__item { position: relative; }
+.adm-tabbar__item .nav-badge { position: absolute; top: 2px; left: calc(50% + 6px); margin: 0; min-width: 18px; padding: 0 5px; font-size: 10px; line-height: 16px; }
+.req { align-items: flex-start; }
+.req__msg { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 14px; line-height: 1.55; margin-top: 6px; }
+.req__fields { display: grid; gap: 6px; margin-top: 8px; font-size: 14px; line-height: 1.5; }
+.req__fields > div { display: grid; grid-template-columns: 120px 1fr; gap: 10px; }
+.req__fields dt { color: var(--subtle); font-weight: 600; }
+.req__fields dd { margin: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
+.req__fields dd:only-child { grid-column: 1 / -1; }
+.req__fields a, .req__msg a { color: var(--blue); text-decoration: underline; }
+@media (max-width: 860px) { .req__fields > div { grid-template-columns: 1fr; gap: 0; } }
+
 /* ------------------------------------------------------------- dark */
 html[data-theme="dark"] .pill--ok { background: #14532d; color: #bbf7d0; border-color: #166534; }
 html[data-theme="dark"] .pill--blue { background: #1e3a8a; color: #bfdbfe; border-color: #1e40af; }
