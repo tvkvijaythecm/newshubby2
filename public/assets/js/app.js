@@ -227,6 +227,30 @@
   }
 
 
+  /* Content removal requests are stored as "takedown" reports; the extra fields go into the message. */
+  function articleIdFrom(url) {
+    try { var id = new URL(url, location.origin).searchParams.get('id'); return id && /^[a-z0-9-]{3,40}$/.test(id) ? id : null; }
+    catch (e) { return null; }
+  }
+  function initRemovalForm(form) {
+    var urlInput = U.qs('[name="url"]', form);
+    var preset = new URLSearchParams(location.search).get('id');
+    if (urlInput && preset && articleIdFrom('?id=' + preset)) urlInput.value = location.origin + '/article.html?id=' + encodeURIComponent(preset);
+    NH.bindForm(form, function (fd) {
+      var lines = [
+        'CONTENT REMOVAL REQUEST',
+        'Reason: ' + fd.get('reason'),
+        'Requester: ' + fd.get('role'),
+        fd.get('organisation') ? 'Organisation: ' + fd.get('organisation') : null,
+        'Content: ' + fd.get('url'),
+        fd.get('original') ? 'Original work: ' + fd.get('original') : null,
+        'Details: ' + fd.get('message'),
+        'Declaration confirmed: yes'
+      ].filter(function (l) { return l !== null; });
+      return { path: '/reports', body: { type: 'takedown', article_id: articleIdFrom(fd.get('url')), name: fd.get('name'), email: fd.get('email'), message: lines.join(' | '), website: fd.get('website') } };
+    });
+  }
+
   /* ------------------------------------------------------------- boot */
   function boot() {
     initLanguage();
@@ -240,6 +264,7 @@
         return { path: '/reports', body: { type: 'contact', name: fd.get('name'), email: fd.get('email'), message: fd.get('message'), website: fd.get('website') } };
       });
     });
+    U.qsa('form[data-removal-form]').forEach(initRemovalForm);
     U.qsa('[data-year]').forEach(function (el) { el.textContent = String(new Date().getFullYear()); });
     var page = document.body.dataset.page;
     if (NH.pages && NH.pages[page]) NH.pages[page]();
